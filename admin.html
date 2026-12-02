@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — Pantara Island Marine Resort</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ocean-900: #001a1a;
+            --ocean-800: #032b2d;
+            --ocean-700: #004d4d;
+            --ocean-600: #006666;
+            --ocean-500: #008080;
+            --ocean-100: #d6efef;
+            --ocean-50: #eef9f9;
+            --sand-50: #fdfbf7;
+            --sand-100: #f8f1e0;
+            --sand-200: #f4e9cd;
+            --amber-500: #f59e0b;
+            --emerald-500: #10b981;
+            --red-500: #ef4444;
+            --wa-green: #25D366;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--sand-50);
+            color: #1f2937;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        svg.ico { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+        svg.ico-sm { width: 15px; height: 15px; }
+        svg.ico-lg { width: 24px; height: 24px; }
+
+        /* Login Screen */
+        #loginOverlay {
+            position: fixed; inset: 0; z-index: 999;
+            background: radial-gradient(120% 90% at 20% 30%, #0b5a5c 0%, #053a3d 45%, #001a1a 100%);
+            display: flex; align-items: center; justify-content: center; padding: 1.25rem;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(16px);
+            width: 100%; max-width: 420px;
+            border-radius: 24px; padding: 2.25rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .login-badge {
+            width: 56px; height: 56px; border-radius: 16px;
+            background: linear-gradient(135deg, var(--ocean-500), var(--ocean-700));
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.25rem; box-shadow: 0 10px 20px rgba(0, 128, 128, 0.3);
+        }
+
+        /* Layout App */
+        .app-shell { display: flex; flex: 1; min-height: 100vh; }
+        .sidebar {
+            width: 265px; background: var(--ocean-900); color: #fff;
+            display: flex; flex-direction: column; flex-shrink: 0;
+            border-right: 1px solid rgba(255,255,255,0.08);
+            transition: transform 0.3s ease;
+        }
+        .sidebar-head {
+            padding: 1.5rem 1.35rem; border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .brand-dot {
+            width: 38px; height: 38px; border-radius: 12px;
+            background: linear-gradient(135deg, #2dd4bf, var(--ocean-500));
+            display: flex; align-items: center; justify-content: center; color: #fff;
+        }
+        .nav-menu { padding: 1rem 0.85rem; flex: 1; display: flex; flex-direction: column; gap: 0.35rem; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.75rem; width: 100%;
+            padding: 0.75rem 1rem; border-radius: 12px; border: none;
+            background: transparent; color: rgba(255,255,255,0.72);
+            font-family: inherit; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-align: left; transition: all 0.2s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav-btn.active {
+            background: linear-gradient(135deg, rgba(45, 212, 191, 0.22), rgba(0, 128, 128, 0.35));
+            color: #fff; border: 1px solid rgba(94, 234, 212, 0.35); font-weight: 600;
+        }
+        .sidebar-foot { padding: 1rem; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 0.5rem; }
+
+        /* Main Area */
+        .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .topbar {
+            background: #fff; border-bottom: 1px solid var(--sand-200);
+            padding: 1rem 1.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            position: sticky; top: 0; z-index: 30;
+        }
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            padding: 0.35rem 0.85rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+            background: var(--ocean-50); color: var(--ocean-700); border: 1px solid var(--ocean-100);
+        }
+        .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald-500); box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+
+        .workspace { padding: 1.75rem; max-width: 1180px; width: 100%; margin: 0 auto; }
+        .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+        /* Cards & Forms */
+        .card {
+            background: #fff; border-radius: 18px; border: 1px solid var(--sand-200);
+            padding: 1.5rem; box-shadow: 0 4px 16px rgba(0, 26, 26, 0.04); margin-bottom: 1.5rem;
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--sand-100);
+        }
+        .card-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--ocean-900); }
+        .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-box {
+            background: #fff; border: 1px solid var(--sand-200); border-radius: 16px; padding: 1.25rem;
+            display: flex; align-items: center; gap: 1rem;
+        }
+        .stat-icon {
+            width: 46px; height: 46px; border-radius: 12px; background: var(--ocean-50); color: var(--ocean-600);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: #374151; }
+        .input, .textarea, .select {
+            width: 100%; padding: 0.7rem 0.95rem; border-radius: 12px;
+            border: 1.5px solid #e5e7eb; background: #fafbfc;
+            font-family: inherit; font-size: 0.88rem; color: #111827; transition: all 0.2s;
+        }
+        .input:focus, .textarea:focus, .select:focus {
+            outline: none; border-color: var(--ocean-500); background: #fff;
+            box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.12);
+        }
+        .textarea { min-height: 95px; resize: vertical; line-height: 1.6; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+            padding: 0.68rem 1.25rem; border-radius: 12px; font-family: inherit;
+            font-size: 0.85rem; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-primary { background: var(--ocean-500); color: #fff; box-shadow: 0 6px 16px rgba(0, 128, 128, 0.25); }
+        .btn-primary:hover { background: var(--ocean-600); transform: translateY(-1px); }
+        .btn-wa { background: var(--wa-green); color: #fff; }
+        .btn-wa:hover { filter: brightness(0.95); }
+        .btn-outline { background: #fff; color: var(--ocean-700); border: 1.5px solid var(--ocean-100); }
+        .btn-outline:hover { background: var(--ocean-50); }
+        .btn-danger { background: #fef2f2; color: var(--red-500); border: 1px solid #fecaca; }
+        .btn-danger:hover { background: var(--red-500); color: #fff; }
+        .btn-sm { padding: 0.45rem 0.85rem; font-size: 0.78rem; border-radius: 9px; }
+
+        /* Table & Post List */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+        th { text-align: left; padding: 0.85rem 1rem; background: var(--sand-100); color: var(--ocean-900); font-weight: 600; border-bottom: 1px solid var(--sand-200); }
+        td { padding: 0.85rem 1rem; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        tr:hover td { background: #fafafa; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px; padding: 0.22rem 0.65rem;
+            border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+        }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-ocean { background: var(--ocean-50); color: var(--ocean-700); }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1000;
+            background: var(--ocean-900); color: #fff; padding: 0.85rem 1.35rem;
+            border-radius: 14px; font-size: 0.85rem; font-weight: 500;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 0.6rem;
+            transform: translateY(120%); opacity: 0; transition: all 0.3s ease;
+        }
+        #toast.show { transform: translateY(0); opacity: 1; }
+
+        /* Mobile Responsive */
+        #menuToggle { display: none; }
+        @media (max-width: 900px) {
+            .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            #menuToggle { display: inline-flex; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- MODAL LOGIN ADMIN -->
+<div id="loginOverlay">
+    <div class="login-card">
+        <div class="login-badge">
+            <svg class="ico ico-lg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h1 class="font-serif" style="text-align:center;font-size:1.6rem;color:var(--ocean-900);margin-bottom:0.35rem;">Pantara Admin CMS</h1>
+        <p style="text-align:center;font-size:0.82rem;color:#6b7280;margin-bottom:1.5rem;">Kelola konten web utama, artikel blog & reservasi WhatsApp</p>
+        
+        <div class="form-group">
+            <label for="cfgApiUrl">URL Web App Google Apps Script</label>
+            <input type="url" id="cfgApiUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div class="form-group">
+            <label for="adminPassInput">Password Admin</label>
+            <input type="password" id="adminPassInput" class="input" placeholder="Default: pantara2026" onkeydown="if(event.key==='Enter') handleLogin()">
+        </div>
+        <button type="button" id="btnLogin" onclick="handleLogin()" class="btn btn-primary" style="width:100%;padding:0.85rem;margin-top:0.5rem;">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Masuk ke Dashboard
+        </button>
+        <p id="loginErr" style="color:var(--red-500);font-size:0.78rem;text-align:center;margin-top:0.75rem;display:none;"></p>
+    </div>
+</div>
+
+<!-- SHELL DASHBOARD -->
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+            <div class="brand-dot">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 17c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><circle cx="12" cy="6" r="2.5"/></svg>
+            </div>
+            <div>
+                <div class="font-serif" style="font-weight:700;font-size:1.05rem;line-height:1.2;">Pantara Island</div>
+                <div style="font-size:0.7rem;color:#5eead4;letter-spacing:0.08em;text-transform:uppercase;">Admin Control</div>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-btn active" onclick="switchTab('overview', this)">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                Ringkasan & Statistik
+            </button>
+            <button class="nav-btn" onclick="switchTab('webcontent', this)">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Konten Web Utama
+            </button>
+            <button class="nav-btn" onclick="switchTab('blogcms', this)">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                Manajemen Blog
+            </button>
+            <button class="nav-btn" onclick="switchTab('bookings', this)">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                Reservasi WhatsApp
+            </button>
+            <button class="nav-btn" onclick="switchTab('settings', this)">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Koneksi & Keamanan
+            </button>
+        </nav>
+
+        <div class="sidebar-foot">
+            <a href="index.html" target="_blank" class="nav-btn" style="background:rgba(255,255,255,0.06);">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Lihat Web Utama
+            </a>
+            <a href="blog/index.html" target="_blank" class="nav-btn" style="background:rgba(255,255,255,0.06);">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Lihat Halaman Blog
+            </a>
+            <button onclick="logoutAdmin()" class="nav-btn" style="color:#fca5a5;">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Keluar Sesi
+            </button>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <button id="menuToggle" class="btn btn-outline btn-sm" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                    <svg class="ico" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <h2 id="pageTitle" class="font-serif" style="font-size:1.35rem;color:var(--ocean-900);">Ringkasan Dashboard</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <span class="status-pill"><span class="dot-live"></span> Apps Script Terhubung</span>
+                <button onclick="loadAdminData()" class="btn btn-outline btn-sm" title="Segarkan Data">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Sync
+                </button>
+            </div>
+        </header>
+
+        <main class="workspace">
+            <!-- TAB 1: OVERVIEW -->
+            <section id="tab-overview" class="tab-panel active">
+                <div class="grid-stats">
+                    <div class="stat-box">
+                        <div class="stat-icon"><svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                        <div><div style="font-size:0.75rem;color:#6b7280;">Artikel Blog</div><div id="stPosts" style="font-size:1.5rem;font-weight:700;color:var(--ocean-900);">0</div></div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon" style="background:#dcfce7;color:#15803d;"><svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+                        <div><div style="font-size:0.75rem;color:#6b7280;">Leads WhatsApp</div><div id="stBookings" style="font-size:1.5rem;font-weight:700;color:var(--ocean-900);">0</div></div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon" style="background:#fef3c7;color:#b45309;"><svg class="ico ico-lg" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                        <div><div style="font-size:0.75rem;color:#6b7280;">Potensi Transaksi</div><div id="stRevenue" style="font-size:1.35rem;font-weight:700;color:var(--ocean-900);">Rp 0</div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Status Koneksi Sistem</h3>
+                    </div>
+                    <p style="font-size:0.88rem;color:#4b5563;line-height:1.7;margin-bottom:1rem;">
+                        Seluruh perubahan yang Anda simpan di dashboard ini langsung tersimpan ke Google Sheets dan otomatis memperbarui tampilan <strong>Web Utama (`index.html`)</strong> maupun <strong>Halaman Blog (`blog/index.html`)</strong> tanpa mengubah tema maupun tata letak asli. Pembayaran dan konfirmasi tamu diarahkan langsung ke WhatsApp resmi resor.
+                    </p>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+                        <button onclick="switchTab('webcontent', document.querySelectorAll('.nav-btn')[1])" class="btn btn-primary">Edit Konten Web Utama</button>
+                        <button onclick="switchTab('blogcms', document.querySelectorAll('.nav-btn')[2])" class="btn btn-outline">Tulis Artikel Blog Baru</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: WEB CONTENT EDITOR -->
+            <section id="tab-webcontent" class="tab-panel">
+                <form id="webContentForm" onsubmit="saveWebContent(event)">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Pengaturan WhatsApp & Promo Hero</h3>
+                                <p style="font-size:0.78rem;color:#6b7280;">Tujuan pembayaran/reservasi WA serta banner promo hitung mundur di halaman depan.</p>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                Publikasikan Perubahan
+                            </button>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Nomor WhatsApp Admin (Awali 62, tanpa + atau 0)</label>
+                                <input type="text" name="wa_number" class="input" placeholder="6281234567890">
+                            </div>
+                            <div class="form-group">
+                                <label>Status Banner Promo Hero</label>
+                                <select name="promo_active" class="select">
+                                    <option value="true">Aktif (Tampilkan di Hero)</option>
+                                    <option value="false">Nonaktif (Sembunyikan)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Teks Label Promo</label>
+                                <input type="text" name="promo_label" class="input">
+                            </div>
+                            <div class="form-group">
+                                <label>Batas Akhir Countdown Promo (Format: YYYY-MM-DDTHH:mm:ss)</label>
+                                <input type="text" name="promo_end" class="input" placeholder="2026-12-31T23:59:59">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Teks Intro Hero (`hero_intro`)</label>
+                            <textarea name="hero_intro" class="textarea"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Seksi Tentang Kami & Angka Statistik</h3>
+                        </div>
+                        <div class="form-group">
+                            <label>Deskripsi Singkat Tentang Pantara (`about_intro`)</label>
+                            <textarea name="about_intro" class="textarea"></textarea>
+                        </div>
+                        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                            <div class="form-group"><label>Luas Pulau (Hektar)</label><input type="number" name="stat_area" class="input"></div>
+                            <div class="form-group"><label>Jumlah Unit Cottage</label><input type="number" name="stat_cottage" class="input"></div>
+                            <div class="form-group"><label>Waktu Tempuh (Jam)</label><input type="number" name="stat_hours" class="input"></div>
+                            <div class="form-group"><label>Tamu Berkunjung (Ribu)</label><input type="number" name="stat_guests" class="input"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Pilihan Cottage, Harga & Fasilitas</h3>
+                        </div>
+                        <div class="form-group">
+                            <label>Intro Seksi Cottage (`cottage_intro`)</label>
+                            <textarea name="cottage_intro" class="textarea"></textarea>
+                        </div>
+                        <div class="form-grid">
+                            <div>
+                                <div class="form-group">
+                                    <label>Harga Cottage Premium (Rupiah, angka saja)</label>
+                                    <input type="number" name="price_premium" class="input">
+                                </div>
+                                <div class="form-group">
+                                    <label>Deskripsi Cottage Premium (`cottage_premium`)</label>
+                                    <textarea name="cottage_premium" class="textarea"></textarea>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="form-group">
+                                    <label>Harga Cottage Standard (Rupiah, angka saja)</label>
+                                    <input type="number" name="price_standard" class="input">
+                                </div>
+                                <div class="form-group">
+                                    <label>Deskripsi Cottage Standard (`cottage_standard`)</label>
+                                    <textarea name="cottage_standard" class="textarea"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Intro Seksi Fasilitas (`facilities_intro`)</label>
+                            <textarea name="facilities_intro" class="textarea"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- TAB 3: BLOG CMS -->
+            <section id="tab-blogcms" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title" id="postFormTitle">Tulis / Edit Postingan Blog</h3>
+                            <p style="font-size:0.78rem;color:#6b7280;">Artikel otomatis muncul di seksi Blog Web Utama & halaman penuh Blog.</p>
+                        </div>
+                        <button type="button" onclick="resetPostForm()" class="btn btn-outline btn-sm">+ Artikel Baru</button>
+                    </div>
+                    <form id="postForm" onsubmit="saveBlogPost(event)">
+                        <input type="hidden" id="postId">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Judul Artikel *</label>
+                                <input type="text" id="postTitle" class="input" required placeholder="Contoh: Tips Liburan Keluarga ke Pulau Pantara">
+                            </div>
+                            <div class="form-group">
+                                <label>Kategori</label>
+                                <select id="postCategory" class="select">
+                                    <option value="Panduan">Panduan</option>
+                                    <option value="Tips">Tips</option>
+                                    <option value="Aktivitas">Aktivitas</option>
+                                    <option value="Akomodasi">Akomodasi</option>
+                                    <option value="Promo & Event">Promo & Event</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Penulis</label>
+                                <input type="text" id="postAuthor" class="input" value="Admin Pantara">
+                            </div>
+                            <div class="form-group">
+                                <label>Estimasi Waktu Baca</label>
+                                <input type="text" id="postReadTime" class="input" value="4 menit baca">
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>URL Gambar Sampul *</label>
+                                <input type="url" id="postImage" class="input" required placeholder="https://blogger.googleusercontent.com/...">
+                            </div>
+                            <div class="form-group">
+                                <label>Jadikan Pilihan Redaksi (Featured di Atas)?</label>
+                                <select id="postFeatured" class="select">
+                                    <option value="false">Tidak (Artikel Biasa)</option>
+                                    <option value="true">Ya (Tampilkan Besar Sebagai Pilihan Redaksi)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Ringkasan Singkat (Excerpt) *</label>
+                            <textarea id="postExcerpt" class="textarea" style="min-height:70px;" required placeholder="Ringkasan 2-3 kalimat yang muncul di kartu artikel..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Isi Artikel Lengkap (Mendukung HTML dasar seperti &lt;p&gt;, &lt;h3&gt;, &lt;ul&gt;, &lt;strong&gt;) *</label>
+                            <textarea id="postContent" class="textarea" style="min-height:160px;" required placeholder="<p>Tulis isi lengkap artikel Anda di sini...</p>"></textarea>
+                        </div>
+                        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                Simpan & Publikasikan Artikel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Postingan Blog Terpublikasi</h3>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Judul Artikel</th>
+                                    <th>Kategori</th>
+                                    <th>Penulis & Tanggal</th>
+                                    <th>Posisi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="blogTableBody">
+                                <tr><td colspan="5" style="text-align:center;color:#6b7280;">Memuat data artikel...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: BOOKING LOGS (WHATSAPP) -->
+            <section id="tab-bookings" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Log Reservasi Masuk (Via WhatsApp)</h3>
+                            <p style="font-size:0.78rem;color:#6b7280;">Otomatis tercatat saat pengunjung mengisi form reservasi dan menekan kirim ke WhatsApp.</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID / Waktu</th>
+                                    <th>Data Tamu</th>
+                                    <th>Detail Cottage & Jadwal</th>
+                                    <th>Estimasi Biaya</th>
+                                    <th>Status & Follow-up</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookingsTableBody">
+                                <tr><td colspan="5" style="text-align:center;color:#6b7280;">Belum ada data reservasi masuk.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: SETTINGS & SCRIPT GENERATOR -->
+            <section id="tab-settings" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Keamanan & Password Admin</h3>
+                    </div>
+                    <div class="form-grid" style="max-width:540px;">
+                        <div class="form-group">
+                            <label>Password Admin Baru</label>
+                            <input type="password" id="newAdminPass" class="input" placeholder="Minimal 5 karakter">
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end;">
+                            <button type="button" onclick="changeAdminPassword()" class="btn btn-primary">Perbarui Password</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // Konfigurasi URL Apps Script (Otomatis tersimpan di browser admin)
+    let API_URL = localStorage.getItem('PANTARA_API_URL') || '';
+    let ADMIN_TOKEN = sessionStorage.getItem('PANTARA_ADMIN_TOKEN') || '';
+    let cachedPosts = [];
+
+    document.getElementById('cfgApiUrl').value = API_URL;
+
+    function showToast(msg, isErr = false) {
+        const t = document.getElementById('toast');
+        t.style.background = isErr ? '#991b1b' : '#001a1a';
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        if (btn) btn.classList.add('active');
+        const titles = {
+            overview: 'Ringkasan Dashboard',
+            webcontent: 'Editor Konten Web Utama',
+            blogcms: 'Manajemen Artikel Blog',
+            bookings: 'Reservasi Masuk via WhatsApp',
+            settings: 'Koneksi & Keamanan'
+        };
+        document.getElementById('pageTitle').textContent = titles[tabId] || 'Dashboard';
+        document.getElementById('sidebar').classList.remove('open');
+    }
+
+    async function handleLogin() {
+        const url = document.getElementById('cfgApiUrl').value.trim();
+        const password = document.getElementById('adminPassInput').value;
+        const errEl = document.getElementById('loginErr');
+        const btn = document.getElementById('btnLogin');
+
+        if (!url) {
+            errEl.textContent = 'Masukkan URL Web App Google Apps Script terlebih dahulu.';
+            errEl.style.display = 'block';
+            return;
+        }
+        errEl.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Memverifikasi...';
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'login', password: password })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                API_URL = url;
+                ADMIN_TOKEN = data.token;
+                localStorage.setItem('PANTARA_API_URL', API_URL);
+                sessionStorage.setItem('PANTARA_ADMIN_TOKEN', ADMIN_TOKEN);
+                document.getElementById('loginOverlay').style.display = 'none';
+                loadAdminData();
+            } else {
+                errEl.textContent = data.message || 'Login gagal.';
+                errEl.style.display = 'block';
+            }
+        } catch (e) {
+            errEl.textContent = 'Gagal terhubung ke Apps Script. Pastikan URL benar & akses diatur ke Anyone.';
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Masuk ke Dashboard';
+        }
+    }
+
+    function logoutAdmin() {
+        sessionStorage.removeItem('PANTARA_ADMIN_TOKEN');
+        location.reload();
+    }
+
+    async function loadAdminData() {
+        if (!API_URL || !ADMIN_TOKEN) return;
+        try {
+            const res = await fetch(`${API_URL}?action=getAdminData&token=${encodeURIComponent(ADMIN_TOKEN)}`);
+            const data = await res.json();
+            if (data.status !== 'success') {
+                logoutAdmin();
+                return;
+            }
+
+            // Populate Form Konten Web Utama
+            const map = data.contentMap || {};
+            const form = document.getElementById('webContentForm');
+            Object.keys(map).forEach(k => {
+                if (form.elements[k]) form.elements[k].value = map[k];
+            });
+
+            // Populate Blog Table
+            cachedPosts = data.posts || [];
+            document.getElementById('stPosts').textContent = cachedPosts.length;
+            renderBlogTable(cachedPosts);
+
+            // Populate Bookings Table
+            const bookings = data.bookings || [];
+            document.getElementById('stBookings').textContent = bookings.length;
+            const totalRev = bookings.reduce((sum, b) => sum + (Number(b.totalEstimate) || 0), 0);
+            document.getElementById('stRevenue').textContent = 'Rp ' + totalRev.toLocaleString('id-ID');
+            renderBookingsTable(bookings);
+
+            showToast('Data berhasil disinkronkan dari Google Sheets');
+        } catch (e) {
+            showToast('Gagal memuat data dari server', true);
+        }
+    }
+
+    async function saveWebContent(e) {
+        e.preventDefault();
+        const form = e.target;
+        const updates = {};
+        new FormData(form).forEach((val, key) => { updates[key] = val; });
+
+        showToast('Menyimpan & mempublikasikan perubahan...');
+        try {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'saveContent', token: ADMIN_TOKEN, updates })
+            });
+            const data = await res.json();
+            showToast(data.message, data.status !== 'success');
+        } catch (err) {
+            showToast('Terjadi kesalahan saat menyimpan.', true);
+        }
+    }
+
+    function renderBlogTable(posts) {
+        const tbody = document.getElementById('blogTableBody');
+        if (!posts.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada artikel.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = posts.map(p => `
+            <tr>
+                <td>
+                    <div style="font-weight:600;color:var(--ocean-900);">${p.title}</div>
+                    <div style="font-size:0.74rem;color:#6b7280;">#${p.slug}</div>
+                </td>
+                <td><span class="badge badge-ocean">${p.category}</span></td>
+                <td><div style="font-weight:500;">${p.author}</div><div style="font-size:0.74rem;color:#6b7280;">${p.date}</div></td>
+                <td>${String(p.isFeatured) === 'true' ? '<span class="badge badge-amber">Pilihan Redaksi</span>' : '<span class="badge badge-green">Reguler</span>'}</td>
+                <td>
+                    <div style="display:flex;gap:0.4rem;">
+                        <button type="button" onclick="editPost('${p.id}')" class="btn btn-outline btn-sm">Edit</button>
+                        <button type="button" onclick="deletePost('${p.id}')" class="btn btn-danger btn-sm">Hapus</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function editPost(id) {
+        const p = cachedPosts.find(item => String(item.id) === String(id));
+        if (!p) return;
+        document.getElementById('postFormTitle').textContent = 'Edit Postingan: ' + p.title;
+        document.getElementById('postId').value = p.id;
+        document.getElementById('postTitle').value = p.title;
+        document.getElementById('postCategory').value = p.category;
+        document.getElementById('postAuthor').value = p.author;
+        document.getElementById('postReadTime').value = p.readTime;
+        document.getElementById('postImage').value = p.image;
+        document.getElementById('postFeatured').value = String(p.isFeatured);
+        document.getElementById('postExcerpt').value = p.excerpt;
+        document.getElementById('postContent').value = p.content;
+        document.getElementById('postForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetPostForm() {
+        document.getElementById('postFormTitle').textContent = 'Tulis Postingan Blog Baru';
+        document.getElementById('postForm').reset();
+        document.getElementById('postId').value = '';
+    }
+
+    async function saveBlogPost(e) {
+        e.preventDefault();
+        const post = {
+            id: document.getElementById('postId').value,
+            title: document.getElementById('postTitle').value,
+            category: document.getElementById('postCategory').value,
+            author: document.getElementById('postAuthor').value,
+            readTime: document.getElementById('postReadTime').value,
+            image: document.getElementById('postImage').value,
+            isFeatured: document.getElementById('postFeatured').value,
+            excerpt: document.getElementById('postExcerpt').value,
+            content: document.getElementById('postContent').value,
+            status: 'published'
+        };
+        showToast('Mempublikasikan artikel...');
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'savePost', token: ADMIN_TOKEN, post })
+        });
+        const data = await res.json();
+        showToast(data.message, data.status !== 'success');
+        resetPostForm();
+        loadAdminData();
+    }
+
+    async function deletePost(id) {
+        if (!confirm('Hapus artikel ini secara permanen?')) return;
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'deletePost', token: ADMIN_TOKEN, id })
+        });
+        const data = await res.json();
+        showToast(data.message);
+        loadAdminData();
+    }
+
+    function renderBookingsTable(bookings) {
+        const tbody = document.getElementById('bookingsTableBody');
+        if (!bookings.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat reservasi WhatsApp.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = bookings.map(b => {
+            const cleanPhone = String(b.guestPhone || '').replace(/^0/, '62').replace(/\D/g, '');
+            const waFollowUp = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Halo Kak ${b.guestName}, terima kasih telah menghubungi Pulau Pantara Resort terkait reservasi ${b.cottageType} untuk tanggal ${b.checkIn}. Ada yang bisa kami bantu untuk proses pembayarannya?`)}`;
+            return `
+            <tr>
+                <td><div style="font-weight:700;color:var(--ocean-700);">${b.id}</div><div style="font-size:0.72rem;color:#6b7280;">${b.timestamp}</div></td>
+                <td><div style="font-weight:600;">${b.guestName}</div><div style="font-size:0.78rem;color:#4b5563;">${b.guestPhone}</div></td>
+                <td>
+                    <div style="font-weight:600;">${b.cottageType} (${b.units} Unit)</div>
+                    <div style="font-size:0.75rem;color:#6b7280;">Check-in: ${b.checkIn} · ${b.nights} Malam · ${b.guestsCount} Tamu</div>
+                </td>
+                <td style="font-weight:700;color:var(--ocean-900);">Rp ${(Number(b.totalEstimate)||0).toLocaleString('id-ID')}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+                        <select onchange="updateBookingStatus('${b.id}', this.value)" class="select" style="padding:0.35rem 0.6rem;font-size:0.75rem;width:auto;">
+                            <option ${b.status==='Baru (Via WA)'?'selected':''}>Baru (Via WA)</option>
+                            <option ${b.status==='Follow-up WA'?'selected':''}>Follow-up WA</option>
+                            <option ${b.status==='DP Lunas'?'selected':''}>DP Lunas</option>
+                            <option ${b.status==='Selesai'?'selected':''}>Selesai</option>
+                            <option ${b.status==='Batal'?'selected':''}>Batal</option>
+                        </select>
+                        <a href="${waFollowUp}" target="_blank" class="btn btn-wa btn-sm">Chat WA</a>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function updateBookingStatus(id, status) {
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'updateBookingStatus', token: ADMIN_TOKEN, id, status })
+        });
+        const data = await res.json();
+        showToast(data.message);
+    }
+
+    async function changeAdminPassword() {
+        const newPassword = document.getElementById('newAdminPass').value;
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'changePassword', token: ADMIN_TOKEN, newPassword })
+        });
+        const data = await res.json();
+        showToast(data.message, data.status !== 'success');
+        if (data.status === 'success') document.getElementById('newAdminPass').value = '';
+    }
+
+    // Auto-login jika sesi masih aktif
+    if (API_URL && ADMIN_TOKEN) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        loadAdminData();
+    }
+</script>
+</body>
+</html>
